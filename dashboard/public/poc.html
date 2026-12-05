@@ -1,0 +1,56 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Trading Ninja · Suivi PAPER</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/poc.js" defer></script>
+</head>
+<body class="dashboard-page poc-page">
+  <header class="topbar">
+    <strong>Trading Ninja</strong>
+    <div class="topbar-right">
+      <span class="badge mode-badge" data-mode="PAPER">PAPER</span>
+      <form method="post" action="/logout"><button type="submit" class="ghost">Déconnexion</button></form>
+    </div>
+  </header>
+  <main id="main">
+    <div class="page-heading">
+      <div>
+        <h1>Suivi Kraken</h1>
+        <p>Portefeuille simulé en euros</p>
+      </div>
+      <button class="ghost" id="poc-refresh" type="button">Actualiser</button>
+    </div>
+    <p id="poc-status" role="status" aria-live="polite">Lecture du journal…</p>
+    <section class="poc-metrics" aria-label="Portefeuille">
+      <div class="panel"><h2>Équité</h2><strong id="poc-equity">—</strong></div>
+      <div class="panel"><h2>Résultat net</h2><strong id="poc-return">—</strong></div>
+      <div class="panel"><h2>Drawdown maximal</h2><strong id="poc-drawdown">—</strong></div>
+      <div class="panel"><h2>Frais cumulés</h2><strong id="poc-fees">—</strong></div>
+    </section>
+    <section class="panel">
+      <h2>Position</h2>
+      <p id="poc-position">—</p>
+    </section>
+    <section class="panel">
+      <h2>Dernier scan</h2>
+      <p id="poc-scan">—</p>
+      <ul id="poc-signals"></ul>
+    </section>
+    <section class="panel">
+      <h2>Trades clôturés <span id="poc-trade-count"></span></h2>
+      <p id="poc-trade-empty">Aucun trade affiché.</p>
+      <div class="table-wrap" id="poc-trade-table" hidden>
+        <table>
+          <thead><tr><th>Paire</th><th>Clôture</th><th>Sortie</th><th>Net</th></tr></thead>
+          <tbody id="poc-trades"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

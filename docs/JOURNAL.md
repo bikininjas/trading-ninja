@@ -4,6 +4,19 @@ Une entrée par session de travail, **la plus récente en haut**. Chaque entrée
 qui a été fait, ce qui l'a vérifié (`commande → résultat réel`), et ce qui a été décidé.
 Ce qui est *prévu* va dans `ROADMAP.md`, pas ici.
 
+## 2026-12-05 — Revue du moteur et dashboard PAPER local
+
+- La revue a reproduit la perte de couverture de la première H1 lors d'une
+  interruption et la clôture définitive d'un scan après une erreur partielle.
+  Le rejeu 90 jours évalue un panier complet par H4, tandis que le moteur
+  prospectif applique une rotation du lot. Les verdicts concernent la
+  qualification du PoC.
+- Lancement du dashboard PAPER sur `127.0.0.1:8081` avec mot de passe seul.
+  La vue lit SQLite via le rapport du moteur. Connexion, déconnexion et affichage
+  réel de 9,37 EUR vérifiés dans Edge, vue mobile comprise. Test HTTP de la route
+  panic refusée sur cette instance.
+- 37 tests Node et 10 tests ciblés du PoC et du golden réussis.
+
 ## 2026-12-05 — Refonte du moteur pour le proof of concept Kraken
 
 - Branche refactor créée depuis master (6f5bab0). Le moteur historique cumule

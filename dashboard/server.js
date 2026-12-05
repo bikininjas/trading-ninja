@@ -20,6 +20,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { createPoc, isLocalRequest } from './poc.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
@@ -36,6 +37,10 @@ const HISTORY_TABLES = new Set(['llm_signals', 'risk_evaluations', 'positions', 
 const HISTORY_DEFAULT_LIMIT = 20;
 const HISTORY_MAX_LIMIT = 50;
 
+const TOTP_FIELD = '<label>Code Authy<input type="text" name="totp" inputmode="numeric" '
+  + 'pattern="[0-9]{6}" maxlength="6" required autocomplete="one-time-code" placeholder="000000">'
+  + '<small>Le code à six chiffres de votre application.</small></label>';
+
 const PAGES = {
   '/': 'index.html',
   '/login': 'login.html',
@@ -43,6 +48,7 @@ const PAGES = {
 
 const ASSETS = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
+  '/poc.js': ['poc.js', 'text/javascript; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
   '/insights.js': ['insights.js', 'text/javascript; charset=utf-8'],
@@ -75,9 +81,9 @@ function parseCookies(header = '') {
   );
 }
 
-function sessionCookie(sessionId, ttlSeconds, secure) {
+function sessionCookie(sessionId, ttlSeconds, secure, cookieName) {
   const parts = [
-    `${COOKIE_NAME}=${sessionId}`,
+    `${cookieName}=${sessionId}`,
     'HttpOnly',
     'SameSite=Strict',
     'Path=/',
@@ -87,8 +93,8 @@ function sessionCookie(sessionId, ttlSeconds, secure) {
   return parts.join('; ');
 }
 
-function clearCookie(secure) {
-  return sessionCookie('', 0, secure);
+function clearCookie(secure, cookieName) {
+  return sessionCookie('', 0, secure, cookieName);
 }
 
 function securityHeaders(extra = {}) {
@@ -141,6 +147,12 @@ function sameOrigin(req) {
   }
 }
 
+function localFormOrigin(req) {
+  // Referrer-Policy: no-referrer donne un Origin opaque au formulaire Chromium.
+  return sameOrigin(req)
+    || (req.headers.origin === 'null' && req.headers['sec-fetch-site'] === 'same-origin');
+}
+
 const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
 
 /**
@@ -150,8 +162,14 @@ const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '::1']);
  * le mot de passe et le code TOTP y circulent en clair si TLS n'est pas devant.
  * Comme pour le mode live, l'exposition demande deux gestes explicites.
  */
-export function resolveHost(env = process.env) {
+export function resolveHost(env = process.env, poc = false) {
   const host = env.DASHBOARD_HOST ?? '127.0.0.1';
+  if (poc) {
+    if (!['127.0.0.1', 'localhost'].includes(host)) {
+      throw new Error('Le dashboard PAPER local exige DASHBOARD_HOST=127.0.0.1.');
+    }
+    return '127.0.0.1';
+  }
   if (!LOOPBACK_HOSTS.has(host) && env.DASHBOARD_ALLOW_REMOTE !== 'true') {
     throw new Error(
       `DASHBOARD_HOST=${host} exposerait l'administration sur le réseau. `
@@ -170,12 +188,19 @@ export function createDashboardServer(options = {}) {
   const pollMs = options.pollMs ?? Number(process.env.DASHBOARD_POLL_MS ?? 2000);
   const cookieSecure = options.cookieSecure ?? process.env.DASHBOARD_COOKIE_SECURE === 'true';
   const fetchImpl = options.fetchImpl ?? fetch;
+  const poc = options.poc ? createPoc({
+    passwordHash: process.env.DASHBOARD_POC_PASSWORD_HASH,
+    backendDir: path.resolve(HERE, '../backend'),
+    python: process.env.DASHBOARD_POC_PYTHON,
+    ...options.poc,
+  }) : null;
+  const cookieName = poc ? 'tn_poc_session' : COOKIE_NAME;
 
   /** sid -> { token, expiresAt } */
   const sessions = new Map();
 
   function getSession(req) {
-    const sid = parseCookies(req.headers.cookie ?? '')[COOKIE_NAME];
+    const sid = parseCookies(req.headers.cookie ?? '')[cookieName];
     if (!sid) return null;
     const session = sessions.get(sid);
     if (!session) return null;
@@ -220,7 +245,15 @@ export function createDashboardServer(options = {}) {
   }
 
   async function sendPage(res, filename) {
-    const data = await readFile(path.join(PUBLIC_DIR, filename));
+    let data = await readFile(path.join(PUBLIC_DIR, filename), 'utf8');
+    if (filename === 'login.html') {
+      data = data.replace('{{TOTP_FIELD}}', poc ? '' : TOTP_FIELD)
+        .replace('{{LOGIN_ERROR}}', poc
+          ? 'Vérifiez votre mot de passe ou réessayez dans quelques minutes.'
+          : 'Identifiants refusés. Vérifiez le mot de passe et le code courant.')
+        .replace('{{LOGIN_PROTECTION}}', poc ? 'Accès local par mot de passe' : 'Authentification à deux facteurs')
+        .replace('{{LOGIN_DURATION}}', poc ? '12 heures' : '7 jours');
+    }
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(data);
   }
@@ -233,41 +266,44 @@ export function createDashboardServer(options = {}) {
 
   function expireSession(res, session) {
     sessions.delete(session.sid);
-    sendJson(res, 401, { error: 'session expirée' }, { 'Set-Cookie': clearCookie(cookieSecure) });
+    sendJson(res, 401, { error: 'session expirée' }, { 'Set-Cookie': clearCookie(cookieSecure, cookieName) });
   }
 
   async function handle(req, res) {
+    if (poc && !isLocalRequest(req)) return sendJson(res, 403, { error: 'accès local uniquement' });
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     const pathname = url.pathname;
     const method = req.method ?? 'GET';
 
-    if (method === 'GET' && pathname in PAGES) {
+    if (method === 'GET' && Object.hasOwn(PAGES, pathname)) {
       const session = getSession(req);
       if (pathname === '/login') {
         if (session) return redirect(res, '/');
         return sendPage(res, PAGES[pathname]);
       }
       if (!session) return redirect(res, '/login');
-      return sendPage(res, PAGES[pathname]);
+      return sendPage(res, poc ? 'poc.html' : PAGES[pathname]);
     }
 
-    if (method === 'GET' && pathname in ASSETS) {
+    if (method === 'GET' && Object.hasOwn(ASSETS, pathname)) {
       const [filename, contentType] = ASSETS[pathname];
       return sendAsset(res, filename, contentType);
     }
 
     if (method === 'POST' && pathname === '/login') {
+      if (poc && !localFormOrigin(req)) {
+        return sendJson(res, 403, { error: 'origine refusée' });
+      }
       const form = new URLSearchParams(await readBody(req));
       const password = form.get('password') ?? '';
       const totp = (form.get('totp') ?? '').replace(/\s+/g, '');
-      if (!password || !/^\d{6}$/.test(totp)) {
+      if (!password || (!poc && !/^\d{6}$/.test(totp))) {
         return redirect(res, '/login?error=1');
       }
-      const result = await callApi('/api/auth/login', {
-        method: 'POST',
-        body: { password, totp },
-      });
-      if (result.status !== 200 || !result.data?.token) {
+      const result = poc
+        ? await poc.login(password)
+        : await callApi('/api/auth/login', { method: 'POST', body: { password, totp } });
+      if (result.status !== 200 || (!poc && !result.data?.token)) {
         return redirect(res, '/login?error=1');
       }
       const sid = randomUUID();
@@ -283,15 +319,29 @@ export function createDashboardServer(options = {}) {
       const ttlMs = Math.min(sessionTtlMs, apiTtlMs);
       sessions.set(sid, { token: result.data.token, expiresAt: now + ttlMs });
       return redirect(res, '/', {
-        'Set-Cookie': sessionCookie(sid, Math.floor(ttlMs / 1000), cookieSecure),
+        'Set-Cookie': sessionCookie(sid, Math.floor(ttlMs / 1000), cookieSecure, cookieName),
       });
     }
 
     if (method === 'POST' && pathname === '/logout') {
-      if (!sameOrigin(req)) return sendJson(res, 403, { error: 'origine refusée' });
+      if (!(poc ? localFormOrigin(req) : sameOrigin(req))) {
+        return sendJson(res, 403, { error: 'origine refusée' });
+      }
       const session = getSession(req);
       if (session) sessions.delete(session.sid);
-      return redirect(res, '/login', { 'Set-Cookie': clearCookie(cookieSecure) });
+      return redirect(res, '/login', { 'Set-Cookie': clearCookie(cookieSecure, cookieName) });
+    }
+
+    if (poc) {
+      if (method !== 'GET' || pathname !== '/api/poc/report') {
+        return sendJson(res, 404, { error: 'introuvable' });
+      }
+      if (!requireSession(req, res)) return;
+      try {
+        return sendJson(res, 200, await poc.report());
+      } catch {
+        return sendJson(res, 503, { error: 'journal PAPER indisponible' });
+      }
     }
 
     if (method === 'GET' && pathname === '/api/status') {
@@ -468,25 +518,28 @@ export function createDashboardServer(options = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const poc = process.argv.includes('--poc');
   try {
-    process.loadEnvFile(fileURLToPath(new URL('./.env', import.meta.url)));
+    process.loadEnvFile(path.join(HERE, poc ? '.env.poc' : '.env'));
   } catch {
-    // Pas de dashboard/.env : les variables d'environnement suffisent.
+    // Les variables d'environnement suffisent si le fichier local est absent.
   }
 
   let host;
+  let dashboard;
   try {
-    host = resolveHost();
+    host = resolveHost(process.env, poc);
+    dashboard = createDashboardServer(poc ? { poc: {} } : {});
   } catch (error) {
     console.error(error.message);
     process.exit(1);
   }
 
   const port = Number(process.env.DASHBOARD_PORT ?? 8081);
-  const { server, config } = createDashboardServer();
+  const { server, config } = dashboard;
   server.listen(port, host, () => {
     console.log(`Dashboard Trading Ninja : http://${host}:${port}`);
-    console.log(`API : ${config.apiBaseUrl}`);
+    console.log(poc ? 'Journal SQLite PAPER' : `API : ${config.apiBaseUrl}`);
     if (!LOOPBACK_HOSTS.has(host)) {
       console.warn(
         '\nATTENTION : dashboard exposé au réseau sans TLS.\n'

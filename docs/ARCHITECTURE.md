@@ -37,7 +37,7 @@ choisit ni quantité, ni prix, ni stop : toute la géométrie vient du code.
 ## 2. Ce qui existe, ce qui n'existe pas
 
 **1089 tests** Python (1006 hors base et 83 contrats PostgreSQL locaux opt-in)
-et **34 tests** Node (1 123 au total), répartis ci-dessous.
+et **37 tests** Node (1 126 au total), répartis ci-dessous.
 
 | Composant | Fichier | État |
 |---|---|---|
@@ -60,7 +60,7 @@ et **34 tests** Node (1 123 au total), répartis ci-dessous.
 | API — authentification | `app/api/security.py` | ✅ écrit |
 | API — routes | `app/api/main.py` | ✅ écrit |
 | API — lecture et contrôle | `app/api/service.py` | ✅ écrit |
-| Dashboard Node.js | `dashboard/server.js` | ✅ écrit (34 tests Node, zéro dépendance) |
+| Dashboard Node.js | `dashboard/server.js` | ✅ écrit (37 tests Node, zéro dépendance) |
 | Mémoire d’expérience PAPER | `app/learning/` | Simulations prospectives, relectures versionnées, service sans droit d’ordre |
 | Gestion des processus | `scripts/manage.sh` | ✅ écrit (start/stop/restart/status/logs) |
 | Backtest historique | `app/backtest/engine.py` | ✅ écrit |

@@ -33,6 +33,10 @@ une même bougie, le stop est prioritaire. Une sortie sous le minimum Kraken
 reste en attente et apparaît dans le rapport. Le PoC s'exécute en local et
 `Ctrl+C` permet de reprendre le journal plus tard.
 
+Pour consulter le journal depuis un navigateur, la [vue PAPER du dashboard](../dashboard/README.md#vue-paper-locale-sur-refactor)
+utilise une session locale par mot de passe et affiche l'équité, les positions
+et les derniers trades.
+
 ## Politique PAPER
 
 - Cassure à la clôture du plus haut des 18 H4 précédentes ou rebond sur

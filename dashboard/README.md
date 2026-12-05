@@ -1,5 +1,19 @@
 # Dashboard v3 — supervision et pilotage
 
+## Vue PAPER locale sur refactor
+
+Cette instance affiche le journal du nouveau moteur Kraken. Depuis
+`dashboard`, lancer `node server.js --poc`. Elle écoute sur `127.0.0.1:8081`
+par défaut et présente l'équité, les positions, le dernier scan et les trades.
+Elle lit le journal avec `python -m app.poc report` depuis `backend`. La
+variable `DASHBOARD_POC_PYTHON` permet d'indiquer un autre interpréteur local.
+
+L'accès se fait par mot de passe seul. Créer le hash à l'aide de
+`backend/scripts/hash_password.py`, puis le placer dans
+`DASHBOARD_POC_PASSWORD_HASH` dans le fichier privé `dashboard/.env.poc`.
+Cette session donne accès à la lecture du journal PAPER sur la boucle locale.
+
+
 État au 16 novembre 2026. Le plan de déploiement et de passage au réel est
 [ROADMAP.md](../docs/ROADMAP.md).
 
@@ -248,7 +262,7 @@ cd dashboard && node server.js     # http://127.0.0.1:8081
 Tests :
 
 ```bash
-cd dashboard && npm test               # 33 tests Node
+cd dashboard && npm test               # 37 tests Node
 cd backend && .venv/bin/python -m pytest  # 981 collectés, dont 65 PostgreSQL opt-in
 python scripts/check_dashboard_browser.py /tmp/tn-dashboard-v3
 bash scripts/check.sh                   # vérification globale
