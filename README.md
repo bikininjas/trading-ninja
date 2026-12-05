@@ -1,5 +1,15 @@
 # Trading Ninja
 
+## Proof of concept Kraken sur `refactor`
+
+Le moteur PAPER spot EUR élargit l'univers de marchés et tient son propre
+journal local. Depuis `backend`, avec l'environnement du projet activé,
+lancer `python -m app.poc run` pour un cycle, `python -m app.poc run --loop`
+pour le suivi ou `python -m app.poc report` pour lire les résultats.
+Le [guide du PoC](docs/POC_KRAKEN.md) décrit les règles, les frais et le rejeu.
+
+## Moteur historique
+
 Bot crypto spot : le LLM propose, un pare-feu déterministe valide le risque et
 dimensionne les ordres. Le dashboard permet de suivre et piloter le bot.
 
@@ -8,7 +18,7 @@ NO-GO : exploitation et validation économique restent à qualifier. Supabase es
 en `0017` ; la sauvegarde complète initiale est optionnelle selon D-084. Le service
 d’apprentissage reste à installer et démarrer sur le WSL cible.
 
-## Démarrage
+### Démarrage
 
 Python 3.13.17 et uv ; Node.js 24 pour le dashboard.
 Sur Windows, utiliser WSL2 avec systemd pour l'exploitation ; l'exécution native

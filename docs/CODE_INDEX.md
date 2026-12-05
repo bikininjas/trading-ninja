@@ -3,18 +3,18 @@
 > Fichier **généré** par `scripts/index_codebase.py`. Ne pas éditer à la main :
 > lancer le script. `bash scripts/check.sh` refuse un index périmé.
 
-Empreinte des sources : `500de074a2612a89`
+Empreinte des sources : `29bd709f0d98fdf1`
 
 ## 1. Vue d'ensemble
 
 | Mesure | Valeur |
 |---|---|
-| Modules Python | 184 |
-| Lignes Python | 38740 |
-| Classes | 163 |
-| Fonctions et méthodes | 1316 |
-| Cas de test collectés par pytest | 1082 |
-| Fonctions de test (comptage statique) | 816 |
+| Modules Python | 191 |
+| Lignes Python | 39790 |
+| Classes | 168 |
+| Fonctions et méthodes | 1352 |
+| Cas de test collectés par pytest | 1089 |
+| Fonctions de test (comptage statique) | 823 |
 | Migrations SQL | 18 |
 | Scripts shell | 6 |
 
@@ -97,6 +97,12 @@ Empreinte des sources : `500de074a2612a89`
 | `backend/app/market/history.py` | 473 | Historique de marché persistant — le carburant du backtest multi-années. |
 | `backend/app/market/kraken_archive.py` | 313 | Lecture partielle d'une archive ZIP Kraken par requêtes HTTP Range. |
 | `backend/app/market/trade_history.py` | 54 | Reconstruit des bougies seulement à partir de transactions publiques prouvées. |
+| `backend/app/poc/__init__.py` | 1 | Proof of concept Kraken spot EUR en simulation. |
+| `backend/app/poc/__main__.py` | 130 | Commandes locales du moteur Kraken PAPER. |
+| `backend/app/poc/engine.py` | 257 | Cycle prospectif et rejeu H4 avec le même signal, pare-feu et portefeuille. |
+| `backend/app/poc/market.py` | 138 | Univers Kraken et mesures de liquidité utilisées par le PoC. |
+| `backend/app/poc/portfolio.py` | 256 | Portefeuille PAPER, rapport et stockage atomique du journal local. |
+| `backend/app/poc/strategy.py` | 111 | Signaux H4 et politique de risque partagés par le suivi et le rejeu. |
 | `backend/app/runtime/__init__.py` | 1 | app/runtime |
 | `backend/app/runtime/execution_recovery.py` | 133 | Rapproche les reçus durables sans renvoyer les ordres retrouvés. |
 | `backend/app/runtime/heartbeat.py` | 73 | Preuve de vie du processus moteur, indépendante de sa cadence de décision. |
@@ -189,6 +195,7 @@ Empreinte des sources : `500de074a2612a89`
 | `backend/tests/test_paper.py` | 78 | Tests de l'exécution papier : frais, slippage, gaps, priorité du stop. |
 | `backend/tests/test_paper_component.py` | 83 | Le service PAPER ne peut hériter d'un armement réel ni reprendre une intention inconnue. |
 | `backend/tests/test_paper_roles_postgres.py` | 122 | Droits réels des services PAPER, cible locale jetable uniquement. |
+| `backend/tests/test_poc.py` | 157 |  |
 | `backend/tests/test_pre_live_fixes.py` | 233 | Contre-exemples pré live convertis en contrats à respecter. |
 | `backend/tests/test_progressif.py` | 191 | Le petit budget ne doit ni forcer un achat ni masquer ses coûts. |
 | `backend/tests/test_qualify_economics.py` | 29 |  |
@@ -1256,6 +1263,75 @@ le code, pas une copie de celui-ci.
   - `def __init__(self, start_ms, end_ms)` (l.7)
   - `def observe(self, rows)` (l.15)
   - `def candles(self)` (l.49)
+
+### `backend/app/poc/__main__.py`
+
+*Commandes locales du moteur Kraken PAPER.*
+
+- `def load_policy(path: Path | None) -> Policy` (l.27)
+- `def emit(result: dict, *, file=sys.stdout) -> None` (l.41)
+- `def run(args, policy: Policy) -> int` (l.45)
+- `def main(argv: list[str] | None=None) -> int` (l.75)
+
+### `backend/app/poc/engine.py`
+
+*Cycle prospectif et rejeu H4 avec le même signal, pare-feu et portefeuille.*
+
+- `def now_ms() -> int` (l.25)
+- `def book(exchange, symbol: str)` (l.29)
+- `def try_entry(portfolio: Portfolio, policy: Policy, broker: PaperBroker, info, signal: Signal, price: D, at: int, next_bar: int, bids=None, asks=None) -> bool` (l.36)
+- `def manage_bar(portfolio, policy, broker, rules, row, at: int) -> bool` (l.56)
+- `def monitor(exchange, portfolio: Portfolio, policy: Policy, broker: PaperBroker, cutoff: int) -> str` (l.69)
+- `def forward(exchange, portfolio: Portfolio, policy: Policy) -> dict` (l.111)
+- `def backtest(exchange, portfolio: Portfolio, policy: Policy, symbols: tuple[str, ...], days: int) -> dict` (l.193)
+
+### `backend/app/poc/market.py`
+
+*Univers Kraken et mesures de liquidité utilisées par le PoC.*
+
+- `def public_exchange()` (l.22)
+- `def account_cash() -> D` (l.28)
+- `def number(value: Any) -> D` (l.45)
+- `def spot_eur(exchange, symbol: str) -> KrakenMarketInfo` (l.52)
+- `def spread(bid: D, ask: D) -> D` (l.65)
+- `def shortlist(exchange, policy: Policy, cash: D) -> tuple[list[KrakenMarketInfo], Counter]` (l.71)
+- `def rotation(markets: list[KrakenMarketInfo], close: int, limit: int) -> list[KrakenMarketInfo]` (l.104)
+- `def candles_at(exchange, symbol: str, tf: str, limit: int, cutoff: int) -> list[list]` (l.111)
+- `def valid_window(rows: list[list], tf: str, cutoff: int) -> list[list]` (l.119)
+- `def book_levels(book: dict, side: str) -> list[tuple[D, D]]` (l.124)
+- `def depth_price(levels: list[tuple[D, D]], amount: D) -> D` (l.131) — Prix du dernier niveau consommé, utilisé sur toute la taille par prudence.
+
+### `backend/app/poc/portfolio.py`
+
+*Portefeuille PAPER, rapport et stockage atomique du journal local.*
+
+- **class Position** (l.19)
+- **class Portfolio** (l.36)
+  - `def new(cls, cash: D)` (l.55)
+  - `def equity(self) -> D` (l.61)
+  - `def account(self, at: int) -> AccountState` (l.64)
+  - `def count(self, reason: str) -> None` (l.91)
+  - `def observe(self, at: int, btc: D | None=None) -> None` (l.94)
+  - `def open(self, symbol: str, setup: str, at: int, next_bar: int, price: D, decision: RiskDecision, rules: ExchangeConstraints, broker: PaperBroker) -> bool` (l.105)
+  - `def mark_or_exit(self, at: int, price: D, broker: PaperBroker, rules: ExchangeConstraints, reason: str | None=None) -> bool` (l.131)
+  - `def summary(self, policy: Policy) -> dict` (l.157)
+  - `def decode(cls, encoded: str)` (l.185)
+- `def _policy(encoded: str) -> Policy` (l.203)
+- `def _read(connection) -> tuple[Policy, Portfolio] | None` (l.210)
+- `def journal(path: Path, policy: Policy, initial: D | None)` (l.221)
+- `def read_journal(path: Path) -> tuple[Policy, Portfolio]` (l.251)
+
+### `backend/app/poc/strategy.py`
+
+*Signaux H4 et politique de risque partagés par le suivi et le rejeu.*
+
+- **class Policy** (l.23)
+  - `def __post_init__(self)` (l.33)
+  - `def risk(self) -> RiskConfig` (l.41)
+  - `def slippage(self) -> Decimal` (l.63)
+- **class Signal** (l.68)
+- `def signal_for(candles: list[list]) -> Signal | None` (l.76)
+- `def approve(symbol: str, signal: Signal, entry_price: Decimal, at: int, account: AccountState, rules: ExchangeConstraints, policy: Policy) -> RiskDecision` (l.101)
 
 ### `backend/app/runtime/execution_recovery.py`
 
@@ -2771,6 +2847,25 @@ le code, pas une copie de celui-ci.
 - `async def test_public_api_roles_still_have_no_table_or_maintenance_access(connection)` (l.112)
 - `async def test_preflight_refuses_an_administrator_connection(connection)` (l.120)
 
+### `backend/tests/test_poc.py`
+
+- **class Market** (l.24)
+  - `def __init__(self)` (l.25)
+  - `def load_markets(self, reload=False)` (l.39)
+  - `def market(self, symbol)` (l.42)
+  - `def fetch_tickers(self)` (l.45)
+  - `def fetch_ticker(self, symbol)` (l.48)
+  - `def fetch_ohlcv(self, symbol, timeframe, limit)` (l.51)
+  - `def fetch_order_book(self, symbol, limit)` (l.55)
+- `def breakout(close)` (l.17)
+- `def test_signal_accepts_breakout_on_closed_window_and_rejects_missing_bar()` (l.59)
+- `def test_dynamic_universe_accepts_small_pair_and_rejects_wide_spread()` (l.66)
+- `def test_open_uses_gateway_and_refuses_unfundable_minimum()` (l.78)
+- `def test_journal_restarts_idempotently_and_manages_stop_after_gap(tmp_path, monkeypatch)` (l.90)
+- `def test_journal_rolls_back_whole_cycle_and_freezes_policy(tmp_path)` (l.117)
+- `def test_backtest_enters_at_next_open_and_stop_wins_intrabar_tie(monkeypatch)` (l.132)
+- `def test_exit_below_minimum_stays_pending_until_sellable()` (l.146)
+
 ### `backend/tests/test_pre_live_fixes.py`
 
 *Contre-exemples pré live convertis en contrats à respecter.*
@@ -3186,6 +3281,7 @@ Cas réellement collectés par pytest (les `parametrize` sont comptés à leur j
 | `backend/tests/test_paper.py` | 9 |
 | `backend/tests/test_paper_component.py` | 19 |
 | `backend/tests/test_paper_roles_postgres.py` | 11 |
+| `backend/tests/test_poc.py` | 7 |
 | `backend/tests/test_pre_live_fixes.py` | 15 |
 | `backend/tests/test_progressif.py` | 14 |
 | `backend/tests/test_qualify_economics.py` | 2 |
@@ -3203,7 +3299,7 @@ Cas réellement collectés par pytest (les `parametrize` sont comptés à leur j
 | `backend/tests/test_swing_backtest.py` | 8 |
 | `backend/tests/test_trade_history.py` | 8 |
 | `backend/tests/test_watchdog.py` | 12 |
-| **Total** | **1082** |
+| **Total** | **1089** |
 
 ## 5. Schéma SQL
 

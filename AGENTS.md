@@ -67,7 +67,7 @@ prix et stop sont toujours calculés par le code.
   Les quinze premières avaient leurs droits vérifiés le 11 novembre. Preuve :
   `docs/audits/2026-11-11/learning-migration-verification.json` ; journal et limites
   de sauvegarde : `docs/JOURNAL.md`.
-- 1082 tests Python sont collectés, dont 83 contrats PostgreSQL locaux opt-in ;
+- 1089 tests Python sont collectés, dont 83 contrats PostgreSQL locaux opt-in ;
   34 tests Node et un contrôle navigateur complètent les preuves.
 - Le statut reste **NO-GO** pour le réel. Les corrections intégrées et leurs
   preuves sont dans `docs/JOURNAL.md` ; le plan de passage est

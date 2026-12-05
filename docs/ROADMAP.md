@@ -27,6 +27,17 @@ ni absence totale de panne.
 
 ## Ordre et responsabilités
 
+✅ **Moteur PAPER Kraken sur refactor** *(vérifié le 5 décembre 2026)*
+Lecture authentifiée du solde EUR, découverte des marchés spot, premier cycle
+prospectif et rejeu 90 jours avec coûts. Suite Python complète sur PostgreSQL 17
+jetable et golden historique identique.
+
+🟨 **Observation prospective du PoC Kraken** *(commencée le 5 décembre 2026)*
+Suivre le rendement net, les refus et les frais sur plusieurs semaines.
+Le rejeu initial a clôturé quatre trades, pour −2,06 % net. Le moteur PAPER
+tourne localement avec un capital fictif de 9,37 EUR.
+
+
 ✅ **Reprise PAPER après migration 0018** *(17 novembre 2026)* :
 préparer une release compatible sans changer la stratégie ni contourner les
 contrôles de migrations ou d'identité. `deploy/restore-engine-0018.sh --check`

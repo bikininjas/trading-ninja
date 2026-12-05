@@ -4,6 +4,25 @@ Une entrée par session de travail, **la plus récente en haut**. Chaque entrée
 qui a été fait, ce qui l'a vérifié (`commande → résultat réel`), et ce qui a été décidé.
 Ce qui est *prévu* va dans `ROADMAP.md`, pas ici.
 
+## 2026-12-05 — Refonte du moteur pour le proof of concept Kraken
+
+- Branche refactor créée depuis master (6f5bab0). Le moteur historique cumule
+  une liste fixe de marchés, un filtre de setup, un vote Ollama et le pare-feu.
+  Rejeu golden de départ identique, deux trades perdants sur sa fenêtre figée.
+
+- `python -m app.poc account` a lu 9,37 EUR disponibles via BalanceEx et
+  `.env.local`. Premier cycle du profil final : 532 marchés spot EUR recensés,
+  147 éligibles, 24 étudiés. Cassure sur ACT/EUR, entrée refusée par le contrôle
+  d'écart au signal ou de spread en direct. Aucun ordre réel.
+- `python -m app.poc backtest --days 90` : 16 paires historiques avec frais
+  taker de 0,80 % par côté, quatre trades sur DOT, FET et ALGO, un gagnant,
+  9,18 EUR finaux (−2,06 % net) et 7,32 % de drawdown max.
+- Moteur PAPER local lancé en boucle, intervalle de 300 secondes. Reprise du
+  journal SQLite et état du processus vérifiés. Les semaines de suivi restent à
+  mesurer.
+- Python 3.13.17 et PostgreSQL 17 jetable : 1 089 tests réussis, dont sept
+  régressions du PoC. Les 34 tests Node passent et le golden reste identique.
+
 ## 2026-11-17 — Reprise PAPER après migration 0018
 
 - Seb a exécuté l'installation de reprise : `/opt/trading-ninja/current` pointe

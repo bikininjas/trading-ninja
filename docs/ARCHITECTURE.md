@@ -36,8 +36,8 @@ choisit ni quantité, ni prix, ni stop : toute la géométrie vient du code.
 
 ## 2. Ce qui existe, ce qui n'existe pas
 
-**1082 tests** Python (999 hors base et 83 contrats PostgreSQL locaux opt-in)
-et **34 tests** Node (1 084 au total), répartis ci-dessous.
+**1089 tests** Python (1006 hors base et 83 contrats PostgreSQL locaux opt-in)
+et **34 tests** Node (1 123 au total), répartis ci-dessous.
 
 | Composant | Fichier | État |
 |---|---|---|
