@@ -127,8 +127,10 @@ async def _serve(orchestrator: Orchestrator, timeframe: str, *, max_cycles: int 
             )
 
 
-async def _run(args: argparse.Namespace) -> int:
-    settings: Settings = load_settings(env_file=args.config)
+async def _run(args: argparse.Namespace, *, settings: Settings | None = None,
+               signal_factory=None, candidate_symbols=None, exchange_factory=None) -> int:
+    supplied_settings = settings is not None
+    settings = settings or load_settings(env_file=args.config)
     if settings.mode == "testnet":
         print(
             "REFUS : Kraken spot n'a pas de testnet dans CCXT 4.5.91. "
@@ -143,22 +145,25 @@ async def _run(args: argparse.Namespace) -> int:
             await _status(repo, settings.execution_mode)
             return 0
 
-        exchange = build_exchange(
+        exchange = exchange_factory(settings) if exchange_factory else build_exchange(
             api_key=settings.exchange.api_key, secret=settings.exchange.secret
         )
         exchange.load_markets()
+        broker_options = {"fee_override": settings.exchange.taker_fee} if candidate_symbols else {}
         if settings.mode == "live":
             verify_key_permissions(exchange)
             # On ne démarre jamais en live sur un état douteux : une position
             # sans stop couvrant doit être liquidée ou réconciliée avant tout.
             from app.core.coordination import financial_guard
             from app.runtime.execution_recovery import recover_executions
-            recovery_broker=make_broker(settings,exchange,settings.exchange.allowed_symbols,repo=repo)
+            recovery_broker=make_broker(settings,exchange,settings.exchange.allowed_symbols,repo=repo, **broker_options)
             async with financial_guard(repo,settings.execution_mode):
                 await recover_executions(repo,recovery_broker,settings.execution_mode,settings.exchange.quote_currency,include_trades=True)
             plan = await inspect_exchange(
                 repo, exchange, settings.execution_mode,
-                settings.exchange.allowed_symbols,
+                tuple(dict.fromkeys((*settings.exchange.allowed_symbols,
+                                      *(p.symbol for p in await repo.open_positions(settings.execution_mode)))))
+                if candidate_symbols else settings.exchange.allowed_symbols,
                 quote_currency=settings.exchange.quote_currency,
             )
             if not plan.clean:
@@ -171,16 +176,19 @@ async def _run(args: argparse.Namespace) -> int:
                     file=sys.stderr,
                 )
                 return 2
-        client = SignalClient(settings.llm)
+        client = signal_factory(exchange) if signal_factory else SignalClient(settings.llm)
         if not args.no_warmup:
             print(f"préchauffage du modèle {settings.llm.model}…", flush=True)
             ready = await client.warmup()
             print("  modèle chargé" if ready else "  ATTENTION : préchauffage impossible, "
                   "les appels risquent de basculer en repli")
-        broker = make_broker(settings, exchange, settings.exchange.allowed_symbols, repo=repo)
+        broker = make_broker(settings, exchange, settings.exchange.allowed_symbols, repo=repo, **broker_options)
         orchestrator = Orchestrator(
             settings, repo, exchange, client, broker,
-            settings_loader=lambda **kwargs: load_settings(env_file=args.config, **kwargs),
+            settings_loader=(None if supplied_settings else
+                             lambda **kwargs: load_settings(env_file=args.config, **kwargs)),
+            candidate_symbols=(lambda: tuple(symbol for symbol in candidate_symbols()
+                                             if symbol in exchange.markets)) if candidate_symbols else None,
         )
 
         async def work():

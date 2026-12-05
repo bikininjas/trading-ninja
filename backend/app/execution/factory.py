@@ -20,16 +20,18 @@ __all__ = ["make_broker"]
 
 def make_broker(settings: Settings, exchange: Any,
                 symbols: Sequence[str] | None = None,
-                *, mode: str | None = None, repo: Any = None) -> Any:
+                *, mode: str | None = None, repo: Any = None, fee_override=None) -> Any:
     selected = (mode or settings.mode).lower()
     if selected == "live" and settings.mode != "live":
         raise RuntimeError("mode live refusé : configuration non armée")
     universe = tuple(symbols or settings.exchange.allowed_symbols)
-    fees = [
-        resolve_taker_fee(exchange, symbol, settings.exchange.taker_fee)
-        for symbol in universe
-    ]
-    fee = max(fees) if fees else settings.exchange.taker_fee
+    fee = fee_override
+    if fee is None:
+        fees = [
+            resolve_taker_fee(exchange, symbol, settings.exchange.taker_fee)
+            for symbol in universe
+        ]
+        fee = max(fees) if fees else settings.exchange.taker_fee
 
     if selected == "paper":
         return PaperBroker(fee, settings.paper_slippage_bps)

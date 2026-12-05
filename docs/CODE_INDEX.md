@@ -3,18 +3,18 @@
 > Fichier **généré** par `scripts/index_codebase.py`. Ne pas éditer à la main :
 > lancer le script. `bash scripts/check.sh` refuse un index périmé.
 
-Empreinte des sources : `29bd709f0d98fdf1`
+Empreinte des sources : `076759f2025adf36`
 
 ## 1. Vue d'ensemble
 
 | Mesure | Valeur |
 |---|---|
-| Modules Python | 191 |
-| Lignes Python | 39790 |
-| Classes | 168 |
-| Fonctions et méthodes | 1352 |
-| Cas de test collectés par pytest | 1089 |
-| Fonctions de test (comptage statique) | 823 |
+| Modules Python | 193 |
+| Lignes Python | 40245 |
+| Classes | 169 |
+| Fonctions et méthodes | 1371 |
+| Cas de test collectés par pytest | 1094 |
+| Fonctions de test (comptage statique) | 828 |
 | Migrations SQL | 18 |
 | Scripts shell | 6 |
 
@@ -60,7 +60,7 @@ Empreinte des sources : `29bd709f0d98fdf1`
 | `backend/app/exchange/__init__.py` | 1 | Package des passerelles exchange. Aucune I/O à l'import. |
 | `backend/app/exchange/kraken.py` | 360 | Passerelle Kraken spot — préparation de l'étape 1.6. |
 | `backend/app/execution/__init__.py` | 1 | app/execution |
-| `backend/app/execution/factory.py` | 48 | Choix du broker selon le mode — un seul endroit, pour ne pas se tromper. |
+| `backend/app/execution/factory.py` | 50 | Choix du broker selon le mode — un seul endroit, pour ne pas se tromper. |
 | `backend/app/execution/journal.py` | 20 | Une intention persistée avant envoi ; aucune répétition après un doute. |
 | `backend/app/execution/live.py` | 1234 | Exécution réelle Kraken — un ordre ne part que d'une décision approuvée. |
 | `backend/app/execution/paper.py` | 95 | Exécution papier — un fill simulé, jamais un ordre réel. |
@@ -82,6 +82,7 @@ Empreinte des sources : `29bd709f0d98fdf1`
 | `backend/app/intel/models.py` | 36 | Contrat strict et portée temporelle des observations publiques. |
 | `backend/app/intel/store.py` | 69 | Quota mesuré, rétention et lecture privée causale des digests. |
 | `backend/app/intel/worker.py` | 65 | Une collecte/inférence bornée ; indépendante des cycles financiers. |
+| `backend/app/kraken_desk.py` | 354 | Adaptateur local Kraken vers le moteur LIVE et son journal PostgreSQL. |
 | `backend/app/learning/__init__.py` | 1 | Simulation prospective et mémoire d'expérience, exclusivement PAPER. |
 | `backend/app/learning/simulation.py` | 193 | Simulation prospective : contexte figé, prix causaux et erreurs isolées. |
 | `backend/app/learning/status.py` | 17 | Présentation factuelle du dernier passage du worker, sans faux voyant vert. |
@@ -90,7 +91,7 @@ Empreinte des sources : `29bd709f0d98fdf1`
 | `backend/app/llm/__init__.py` | 1 | Client LLM local. Aucune I/O à l'import. |
 | `backend/app/llm/client.py` | 615 | Client LLM local (Ollama) — auditeur de confluences, jamais exécutant. |
 | `backend/app/llm/lessons.py` | 201 | Mémoire de leçons — apprendre des résultats, pas du bruit de marché. |
-| `backend/app/main.py` | 243 | Point d'entrée du moteur — papier par défaut, live sous verrous explicites. |
+| `backend/app/main.py` | 251 | Point d'entrée du moteur — papier par défaut, live sous verrous explicites. |
 | `backend/app/market/__init__.py` | 1 | Couche marché : flux Kraken et indicateurs. Aucune I/O à l'import. |
 | `backend/app/market/dataset.py` | 88 | Jeu de marché figé : empreintes, Decimal, continuité explicite et aucun réseau. |
 | `backend/app/market/feed.py` | 506 | Flux de marché Kraken et indicateurs — bougies **clôturées** uniquement. |
@@ -100,13 +101,13 @@ Empreinte des sources : `29bd709f0d98fdf1`
 | `backend/app/poc/__init__.py` | 1 | Proof of concept Kraken spot EUR en simulation. |
 | `backend/app/poc/__main__.py` | 130 | Commandes locales du moteur Kraken PAPER. |
 | `backend/app/poc/engine.py` | 257 | Cycle prospectif et rejeu H4 avec le même signal, pare-feu et portefeuille. |
-| `backend/app/poc/market.py` | 138 | Univers Kraken et mesures de liquidité utilisées par le PoC. |
+| `backend/app/poc/market.py` | 140 | Univers Kraken et mesures de liquidité utilisées par le PoC. |
 | `backend/app/poc/portfolio.py` | 256 | Portefeuille PAPER, rapport et stockage atomique du journal local. |
 | `backend/app/poc/strategy.py` | 111 | Signaux H4 et politique de risque partagés par le suivi et le rejeu. |
 | `backend/app/runtime/__init__.py` | 1 | app/runtime |
 | `backend/app/runtime/execution_recovery.py` | 133 | Rapproche les reçus durables sans renvoyer les ordres retrouvés. |
 | `backend/app/runtime/heartbeat.py` | 73 | Preuve de vie du processus moteur, indépendante de sa cadence de décision. |
-| `backend/app/runtime/orchestrator.py` | 1645 | Boucle d'exécution : toutes les protections, puis au plus un nouvel achat par cycle. |
+| `backend/app/runtime/orchestrator.py` | 1662 | Boucle d'exécution : toutes les protections, puis au plus un nouvel achat par cycle. |
 | `backend/app/runtime/reconciliation.py` | 419 | Réconciliation au démarrage — la base et l'exchange doivent décrire le même état. |
 | `backend/app/runtime/recovery.py` | 359 | Liquidation d'urgence — le seul chemin qui ferme une position sans pare-feu. |
 | `backend/app/runtime/scheduler.py` | 62 | Cadence d'évaluation : une décision par bougie clôturée, pas par minute. |
@@ -171,6 +172,7 @@ Empreinte des sources : `29bd709f0d98fdf1`
 | `backend/tests/test_insights_postgres.py` | 382 | Preuves SQL des contrôles, paquets, incidents et révisions ; cible locale stricte. |
 | `backend/tests/test_kraken_adapter.py` | 308 | Tests de la passerelle Kraken, hors réseau. |
 | `backend/tests/test_kraken_archive.py` | 145 | Lecture ZIP par plages HTTP : le mécanisme qui évite 9,5 Go de téléchargement. |
+| `backend/tests/test_kraken_desk.py` | 72 |  |
 | `backend/tests/test_learning.py` | 282 | Mémoire automatique : causalité, nouveaux résultats, échecs et isolation PAPER. |
 | `backend/tests/test_learning_postgres.py` | 134 | Contrats SQL du laboratoire, uniquement PostgreSQL local jetable. |
 | `backend/tests/test_lessons.py` | 172 | Tests de la mémoire de leçons — purs, sans réseau ni base. |
@@ -761,7 +763,7 @@ le code, pas une copie de celui-ci.
 
 *Choix du broker selon le mode — un seul endroit, pour ne pas se tromper.*
 
-- `def make_broker(settings: Settings, exchange: Any, symbols: Sequence[str] | None=None, *, mode: str | None=None, repo: Any=None) -> Any` (l.21)
+- `def make_broker(settings: Settings, exchange: Any, symbols: Sequence[str] | None=None, *, mode: str | None=None, repo: Any=None, fee_override=None) -> Any` (l.21)
 
 ### `backend/app/execution/journal.py`
 
@@ -1075,6 +1077,30 @@ le code, pas une copie de celui-ci.
 
 - `async def analyze(settings, *, now, transport=None)` (l.21)
 
+### `backend/app/kraken_desk.py`
+
+*Adaptateur local Kraken vers le moteur LIVE et son journal PostgreSQL.*
+
+- **class KrakenSignals** (l.148) — Signaux déterministes du PoC, avec contrôles d'exécution actualisés.
+  - `def __init__(self, exchange)` (l.151)
+  - `async def propose(self, symbol, snapshot, context, *, has_position, **kwargs)` (l.154)
+  - `async def entry_quote(self, symbol)` (l.181)
+  - `async def entry_allowed(self, state, decision, fresh)` (l.191)
+- `def symbols() -> tuple[str, ...]` (l.45)
+- `def rotated_symbols()` (l.57)
+- `def diversify(eligible, tickers, preferred)` (l.63)
+- `async def discover(exchange, settings, watchlist)` (l.80)
+- `def settings_for_list(watchlist)` (l.91)
+- `def serialize_private_requests(exchange, state_path)` (l.110) — Sérialise la signature et l'envoi Kraken entre le dashboard et le moteur.
+- `def desk_exchange(settings)` (l.142)
+- `async def fresh_heartbeat(repo) -> bool` (l.211)
+- `async def permission(repo, enabled)` (l.216)
+- `def available_eur(balances)` (l.225)
+- `async def preflight(repo, exchange, watchlist)` (l.232)
+- `async def status(repo, settings, exchange, watchlist)` (l.255)
+- `async def operate(command, *, serve_guard=False)` (l.290)
+- `def main()` (l.334)
+
 ### `backend/app/learning/simulation.py`
 
 *Simulation prospective : contexte figé, prix causaux et erreurs isolées.*
@@ -1163,8 +1189,8 @@ le code, pas une copie de celui-ci.
 
 - `async def _status(repo: PostgresRepository, mode: str) -> None` (l.32)
 - `async def _serve(orchestrator: Orchestrator, timeframe: str, *, max_cycles: int=0, repo: PostgresRepository | None=None) -> None` (l.60) — Boucle alignée sur les clôtures de bougies, pas sur un intervalle fixe.
-- `async def _run(args: argparse.Namespace) -> int` (l.130)
-- `def main(argv: list[str] | None=None) -> int` (l.214)
+- `async def _run(args: argparse.Namespace, *, settings: Settings | None=None, signal_factory=None, candidate_symbols=None, exchange_factory=None) -> int` (l.130)
+- `def main(argv: list[str] | None=None) -> int` (l.222)
 
 ### `backend/app/market/dataset.py`
 
@@ -1289,17 +1315,17 @@ le code, pas une copie de celui-ci.
 
 *Univers Kraken et mesures de liquidité utilisées par le PoC.*
 
-- `def public_exchange()` (l.22)
-- `def account_cash() -> D` (l.28)
-- `def number(value: Any) -> D` (l.45)
-- `def spot_eur(exchange, symbol: str) -> KrakenMarketInfo` (l.52)
-- `def spread(bid: D, ask: D) -> D` (l.65)
-- `def shortlist(exchange, policy: Policy, cash: D) -> tuple[list[KrakenMarketInfo], Counter]` (l.71)
-- `def rotation(markets: list[KrakenMarketInfo], close: int, limit: int) -> list[KrakenMarketInfo]` (l.104)
-- `def candles_at(exchange, symbol: str, tf: str, limit: int, cutoff: int) -> list[list]` (l.111)
-- `def valid_window(rows: list[list], tf: str, cutoff: int) -> list[list]` (l.119)
-- `def book_levels(book: dict, side: str) -> list[tuple[D, D]]` (l.124)
-- `def depth_price(levels: list[tuple[D, D]], amount: D) -> D` (l.131) — Prix du dernier niveau consommé, utilisé sur toute la taille par prudence.
+- `def public_exchange()` (l.23)
+- `def account_cash() -> D` (l.29)
+- `def number(value: Any) -> D` (l.46)
+- `def spot_eur(exchange, symbol: str) -> KrakenMarketInfo` (l.53)
+- `def spread(bid: D, ask: D) -> D` (l.66)
+- `def shortlist(exchange, policy: Policy, cash: D, *, tickers=None) -> tuple[list[KrakenMarketInfo], Counter]` (l.72)
+- `def rotation(markets: list[KrakenMarketInfo], close: int, limit: int) -> list[KrakenMarketInfo]` (l.106)
+- `def candles_at(exchange, symbol: str, tf: str, limit: int, cutoff: int) -> list[list]` (l.113)
+- `def valid_window(rows: list[list], tf: str, cutoff: int) -> list[list]` (l.121)
+- `def book_levels(book: dict, side: str) -> list[tuple[D, D]]` (l.126)
+- `def depth_price(levels: list[tuple[D, D]], amount: D) -> D` (l.133) — Prix du dernier niveau consommé, utilisé sur toute la taille par prudence.
 
 ### `backend/app/poc/portfolio.py`
 
@@ -1352,38 +1378,39 @@ le code, pas une copie de celui-ci.
 - **class CycleReport** (l.69)
   - `def lines(self) -> list[str]` (l.84)
 - **class Orchestrator** (l.100)
-  - `def __init__(self, settings: Settings, repo: PostgresRepository, exchange: Any, signal_client: SignalClient, broker: Any, *, now: Any=None, settings_loader: Any=None, insights: bool | None=None, id_factory=None, perf_clock=None)` (l.101)
-  - `def decision_timeframe(self)` (l.135)
-  - `async def reload_configuration(self)` (l.138)
-  - `def _cache_loader(self)` (l.141)
-  - `async def _closed_candles(self, symbol, timeframe, limit)` (l.155)
-  - `async def _market_snapshot(self, symbol, **kwargs)` (l.160)
-  - `async def _attach_intel(self, state)` (l.168)
-  - `async def _maybe_await(value: Any) -> Any` (l.190) — Le broker papier est synchrone, le broker réel est asynchrone.
-  - `async def _entry_fee(self, position: Any) -> Decimal` (l.200) — Frais d'entrée réellement enregistrés, sinon estimation du broker.
-  - `def _account_state(self, account: AccountSnapshot, open_symbols: tuple[str, ...]=()) -> AccountState` (l.214)
-  - `async def _positions(self)` (l.226)
-  - `async def _portfolio_value(self, *, marks=None, report=None)` (l.233) — Valorise toutes les lignes ; un cours absent interdit les achats.
-  - `async def _entry_context(self, account: AccountSnapshot) -> tuple[AccountSnapshot, AccountState]` (l.256)
-  - `async def _rest(self, machine, reason)` (l.279)
-  - `async def _snapshot_symbol(self, symbol)` (l.284)
-  - `def _client_id(self, symbol: str, purpose: str) -> str` (l.292)
-  - `async def _starting_equity(self) -> Decimal` (l.295)
-  - `async def _current_account(self)` (l.309)
-  - `async def _refresh_settings(self) -> tuple[bool, str | None]` (l.321) — Relit les réglages en base et les applique si le payload a changé.
-  - `async def _log_signal(self, symbol: str, signal: LLMSignal, report: CycleReport) -> tuple[uuid.UUID, datetime]` (l.412) — Persiste toute décision du modèle, y compris HOLD, SELL et HALT.
-  - `async def _record_shadow(self, *, kind: str, symbol: str, signal: LLMSignal, signal_id: uuid.UUID, evaluation_id: uuid.UUID | None, decision: Any | None, snapshot: Any, account_state: AccountState, constraints: Any) -> None` (l.446) — Enregistre un achat non pris et son plan contrefactuel.
-  - `async def _force_halt(self, machine: StateMachine, report: CycleReport, reason: str) -> None` (l.506) — Arrêt demandé par le modèle : même chemin que le bouton rouge, sans 2FA.
-  - `async def _event(self, stage, *, symbol=None, at=None, terminal=False, body=None)` (l.528)
-  - `async def _entry_enabled(self)` (l.549)
-  - `async def run_once(self) -> CycleReport` (l.555)
-  - `async def _run_once(self) -> CycleReport` (l.668)
-  - `async def _monitor(self, machine: StateMachine, position: PositionRow, account: AccountSnapshot, report: CycleReport) -> None` (l.790)
-  - `async def _move_stop(self, position: PositionRow, new_stop: Decimal, report: CycleReport, *, live_state: Any, label: str) -> Decimal` (l.1063) — Déplace le stop local, et le stop distant en live, sans jamais le baisser.
-  - `async def _close_trade(self, machine: StateMachine, position: PositionRow, account: AccountSnapshot, exit_price: Decimal, reason: str, report: CycleReport, *, purpose: str, halt: bool=False, fill: Any=None) -> None` (l.1100) — Séquence unique de clôture : stop, TP, SELL LLM et HALT LLM.
-  - `async def _book_close(self, machine, position, account, reason, report, *, purpose, halt, fill, live_cash)` (l.1153)
-  - `async def _evaluate_cycle(self, machine: StateMachine, account: AccountSnapshot, report: CycleReport) -> None` (l.1255)
-  - `async def _enter(self, machine: StateMachine, state: SymbolState, decision: Any, signal_id: uuid.UUID, evaluation_id: uuid.UUID, account: AccountSnapshot, report: CycleReport, *, signal_created_at: datetime) -> None` (l.1454)
+  - `def __init__(self, settings: Settings, repo: PostgresRepository, exchange: Any, signal_client: SignalClient, broker: Any, *, now: Any=None, settings_loader: Any=None, insights: bool | None=None, id_factory=None, perf_clock=None, candidate_symbols=None)` (l.101)
+  - `def decision_timeframe(self)` (l.136)
+  - `async def reload_configuration(self)` (l.139)
+  - `def _cache_loader(self)` (l.142)
+  - `async def _closed_candles(self, symbol, timeframe, limit)` (l.156)
+  - `async def _market_snapshot(self, symbol, **kwargs)` (l.161)
+  - `async def _attach_intel(self, state)` (l.169)
+  - `async def _maybe_await(value: Any) -> Any` (l.191) — Le broker papier est synchrone, le broker réel est asynchrone.
+  - `async def _entry_fee(self, position: Any) -> Decimal` (l.201) — Frais d'entrée réellement enregistrés, sinon estimation du broker.
+  - `def _account_state(self, account: AccountSnapshot, open_symbols: tuple[str, ...]=()) -> AccountState` (l.215)
+  - `async def _positions(self)` (l.227)
+  - `async def _portfolio_value(self, *, marks=None, report=None)` (l.234) — Valorise toutes les lignes ; un cours absent interdit les achats.
+  - `async def _entry_context(self, account: AccountSnapshot) -> tuple[AccountSnapshot, AccountState]` (l.257)
+  - `async def _rest(self, machine, reason)` (l.280)
+  - `async def _snapshot_symbol(self, symbol)` (l.285)
+  - `def _client_id(self, symbol: str, purpose: str) -> str` (l.293)
+  - `async def _starting_equity(self) -> Decimal` (l.296)
+  - `async def _current_account(self)` (l.310)
+  - `async def _refresh_settings(self) -> tuple[bool, str | None]` (l.322) — Relit les réglages en base et les applique si le payload a changé.
+  - `async def _log_signal(self, symbol: str, signal: LLMSignal, report: CycleReport) -> tuple[uuid.UUID, datetime]` (l.413) — Persiste toute décision du modèle, y compris HOLD, SELL et HALT.
+  - `async def _record_shadow(self, *, kind: str, symbol: str, signal: LLMSignal, signal_id: uuid.UUID, evaluation_id: uuid.UUID | None, decision: Any | None, snapshot: Any, account_state: AccountState, constraints: Any) -> None` (l.447) — Enregistre un achat non pris et son plan contrefactuel.
+  - `async def _force_halt(self, machine: StateMachine, report: CycleReport, reason: str) -> None` (l.507) — Arrêt demandé par le modèle : même chemin que le bouton rouge, sans 2FA.
+  - `async def _event(self, stage, *, symbol=None, at=None, terminal=False, body=None)` (l.529)
+  - `async def _entry_enabled(self)` (l.550)
+  - `async def run_once(self) -> CycleReport` (l.556)
+  - `async def _run_once(self) -> CycleReport` (l.669)
+  - `async def _monitor(self, machine: StateMachine, position: PositionRow, account: AccountSnapshot, report: CycleReport) -> None` (l.791)
+  - `async def _move_stop(self, position: PositionRow, new_stop: Decimal, report: CycleReport, *, live_state: Any, label: str) -> Decimal` (l.1064) — Déplace le stop local, et le stop distant en live, sans jamais le baisser.
+  - `async def _close_trade(self, machine: StateMachine, position: PositionRow, account: AccountSnapshot, exit_price: Decimal, reason: str, report: CycleReport, *, purpose: str, halt: bool=False, fill: Any=None) -> None` (l.1101) — Séquence unique de clôture : stop, TP, SELL LLM et HALT LLM.
+  - `async def _book_close(self, machine, position, account, reason, report, *, purpose, halt, fill, live_cash)` (l.1154)
+  - `async def _entry_price(self, symbol)` (l.1256)
+  - `async def _evaluate_cycle(self, machine: StateMachine, account: AccountSnapshot, report: CycleReport) -> None` (l.1260)
+  - `async def _enter(self, machine: StateMachine, state: SymbolState, decision: Any, signal_id: uuid.UUID, evaluation_id: uuid.UUID, account: AccountSnapshot, report: CycleReport, *, signal_created_at: datetime) -> None` (l.1465)
 
 ### `backend/app/runtime/reconciliation.py`
 
@@ -2352,6 +2379,14 @@ le code, pas une copie de celui-ci.
 - `def test_parse_central_directory_lit_l_offset_zip64()` (l.123) — Le répertoire central d'une grosse archive met l'offset dans l'extra.
 - `def test_parse_central_directory_ignore_les_octets_non_reconnus()` (l.144)
 
+### `backend/tests/test_kraken_desk.py`
+
+- `def test_available_eur_excludes_reserved_funds_and_used_credit()` (l.12)
+- `async def test_real_worker_refuses_to_start_without_confirmation(monkeypatch)` (l.20)
+- `async def test_detached_entry_checks_latest_selection_and_depth(monkeypatch)` (l.27)
+- `def test_private_nonce_survives_timeout_and_is_shared_between_clients(tmp_path)` (l.44)
+- `def test_diversification_covers_three_volume_bands_and_respects_the_cap()` (l.63)
+
 ### `backend/tests/test_learning.py`
 
 *Mémoire automatique : causalité, nouveaux résultats, échecs et isolation PAPER.*
@@ -3257,6 +3292,7 @@ Cas réellement collectés par pytest (les `parametrize` sont comptés à leur j
 | `backend/tests/test_insights_postgres.py` | 26 |
 | `backend/tests/test_kraken_adapter.py` | 25 |
 | `backend/tests/test_kraken_archive.py` | 11 |
+| `backend/tests/test_kraken_desk.py` | 5 |
 | `backend/tests/test_learning.py` | 27 |
 | `backend/tests/test_learning_postgres.py` | 8 |
 | `backend/tests/test_lessons.py` | 11 |
@@ -3299,7 +3335,7 @@ Cas réellement collectés par pytest (les `parametrize` sont comptés à leur j
 | `backend/tests/test_swing_backtest.py` | 8 |
 | `backend/tests/test_trade_history.py` | 8 |
 | `backend/tests/test_watchdog.py` | 12 |
-| **Total** | **1089** |
+| **Total** | **1094** |
 
 ## 5. Schéma SQL
 

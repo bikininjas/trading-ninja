@@ -1,13 +1,10 @@
 
-import { execFile } from 'node:child_process';
 import { scrypt as deriveKey, timingSafeEqual } from 'node:crypto';
-import path from 'node:path';
 import { promisify } from 'node:util';
 
-const exec = promisify(execFile);
 const scrypt = promisify(deriveKey);
 
-export function createPoc({ passwordHash, backendDir, python, readReport }) {
+export function createLocalAuth(passwordHash) {
   const match = /^scrypt\$16384\$8\$1\$([A-Za-z0-9+/]+={0,2})\$([A-Za-z0-9+/]+={0,2})$/.exec(passwordHash ?? '');
   const salt = match && Buffer.from(match[1], 'base64');
   const expected = match && Buffer.from(match[2], 'base64');
@@ -15,22 +12,8 @@ export function createPoc({ passwordHash, backendDir, python, readReport }) {
     throw new Error('DASHBOARD_POC_PASSWORD_HASH doit être un hash créé par backend/scripts/hash_password.py');
   }
 
-  const interpreter = python || path.join(
-    backendDir, '.venv', process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python',
-  );
-  const read = readReport ?? (async () => {
-    const { stdout } = await exec(interpreter, ['-X', 'utf8', '-m', 'app.poc', 'report'], {
-      cwd: backendDir,
-      timeout: 8000,
-      maxBuffer: 256 * 1024,
-      windowsHide: true,
-    });
-    return JSON.parse(stdout);
-  });
-
   // Instance sur la boucle locale, avec un budget commun de tentatives.
   let attempts = [];
-  let inFlight;
   return {
     async login(password) {
       const now = Date.now();
@@ -41,10 +24,6 @@ export function createPoc({ passwordHash, backendDir, python, readReport }) {
       if (!timingSafeEqual(actual, expected)) return { status: 401 };
       attempts = [];
       return { status: 200, data: { expires_in: 12 * 60 * 60 } };
-    },
-    report() {
-      if (!inFlight) inFlight = Promise.resolve().then(read).finally(() => { inFlight = undefined; });
-      return inFlight;
     },
   };
 }

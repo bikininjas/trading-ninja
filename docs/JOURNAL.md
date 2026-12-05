@@ -4,6 +4,19 @@ Une entrée par session de travail, **la plus récente en haut**. Chaque entrée
 qui a été fait, ce qui l'a vérifié (`commande → résultat réel`), et ce qui a été décidé.
 Ce qui est *prévu* va dans `ROADMAP.md`, pas ici.
 
+## 2026-12-05 — Passage du dashboard au marché réel
+
+- Moteur PAPER local arrêté. Le dashboard spot réel lit le compte Kraken, les
+  courbes publiques et un journal PostgreSQL local dédié. Les boutons de démarrage,
+  d’autorisation des achats et de suspension sont reliés au moteur.
+- Les requêtes signées du tableau de bord et du moteur partagent un nonce sérialisé.
+  Après correction, premier cycle LIVE terminé en IDLE, entrées suspendues.
+- Edge sur le dashboard en service : compte de 9,37 EUR, zéro ordre ouvert,
+  137 paires éligibles au relevé et 24 sélectionnées. Courbes dont SOL/EUR,
+  mise à jour de la sélection, état du moteur et vue mobile vérifiés.
+- 38 tests Node et 76 tests Python ciblés réussis. Rejeu golden historique
+  identique.
+
 ## 2026-12-05 — Revue du moteur et dashboard PAPER local
 
 - La revue a reproduit la perte de couverture de la première H1 lors d'une

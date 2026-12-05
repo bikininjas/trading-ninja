@@ -1,12 +1,10 @@
 # Trading Ninja
 
-## Proof of concept Kraken sur `refactor`
+## Dashboard Kraken spot EUR
 
-Le moteur PAPER spot EUR élargit l'univers de marchés et tient son propre
-journal local. Depuis `backend`, avec l'environnement du projet activé,
-lancer `python -m app.poc run` pour un cycle, `python -m app.poc run --loop`
-pour le suivi ou `python -m app.poc report` pour lire les résultats.
-Le [guide du PoC](docs/POC_KRAKEN.md) décrit les règles, les frais et le rejeu.
+La branche `refactor` affiche le compte réel, les courbes Kraken, les positions,
+les décisions et le journal d’exécution. La sélection des paires et l’autorisation
+des achats s’effectuent dans le dashboard local. Suivre le [démarrage Kraken](dashboard/README.md#dashboard-kraken-réel-sur-refactor).
 
 ## Moteur historique
 

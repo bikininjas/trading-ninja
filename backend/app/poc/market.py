@@ -14,6 +14,7 @@ from app.poc.strategy import BAR, D, Policy
 
 NON_TRADING_BASES = frozenset("""
     AUD CAD CHF EUR GBP JPY USD USDT USDC DAI EURC EURT EURS GBPT FDUSD
+    EURCV EUROP EURI AEUR
     PYUSD RLUSD TUSD USDP USDG USDE USDS USD1 USDD USDQ EURQ
 """.split())
 MARKET_ERRORS = (ccxt.BaseError, FeedError, ValueError, KeyError, TypeError, InvalidOperation)
@@ -68,8 +69,9 @@ def spread(bid: D, ask: D) -> D:
     return (ask - bid) / ((ask + bid) / 2)
 
 
-def shortlist(exchange, policy: Policy, cash: D) -> tuple[list[KrakenMarketInfo], Counter]:
-    tickers = exchange.fetch_tickers()
+def shortlist(exchange, policy: Policy, cash: D, *, tickers=None) -> tuple[list[KrakenMarketInfo], Counter]:
+    if tickers is None:
+        tickers = exchange.fetch_tickers()
     accepted = []
     counts = Counter()
     budget = min(D("10"), cash * policy.exposure)

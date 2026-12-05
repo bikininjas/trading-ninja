@@ -1,0 +1,118 @@
+
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Trading Ninja · Kraken spot</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/desk.css">
+  <script type="module" src="/desk.js"></script>
+</head>
+<body class="desk">
+  <aside class="desk-sidebar">
+    <a class="desk-brand" href="#overview"><img src="/favicon.svg" alt="" width="34" height="34"><span>Trading <strong>Ninja</strong></span></a>
+    <nav aria-label="Navigation">
+      <a href="#overview">Vue d’ensemble</a>
+      <a href="#market">Marchés</a>
+      <a href="#control">Pilotage</a>
+      <a href="#activity">Journal</a>
+    </nav>
+    <form method="post" action="/logout"><button type="submit" class="desk-btn">Déconnexion</button></form>
+  </aside>
+  <main class="desk-main" id="overview">
+    <header class="desk-top">
+      <div><p class="desk-kicker">Kraken Pro · Spot EUR</p><h1>Poste de trading</h1></div>
+      <div class="desk-header-actions"><span class="desk-live"><i></i> Compte réel</span><button type="button" class="desk-btn" id="refresh">Actualiser</button></div>
+    </header>
+    <p id="feedback" class="desk-notice" role="status" hidden></p>
+    <section class="desk-kpis" aria-label="Indicateurs du compte">
+      <article><h2>EUR disponibles</h2><strong id="cash">—</strong><small>Solde Kraken hors fonds engagés</small></article>
+      <article><h2>P&L réalisé</h2><strong id="pnl">—</strong><small>Résultat net des positions clôturées par le bot</small></article>
+      <article><h2>Trades clôturés</h2><strong id="trades">—</strong><small id="wins">Taux de réussite —</small></article>
+      <article><h2>Frais cumulés</h2><strong id="fees">—</strong><small>Frais enregistrés pour les trades du bot</small></article>
+      <article><h2>Drawdown</h2><strong id="drawdown">—</strong><small>Repli depuis le plus haut du journal</small></article>
+      <article><h2>Ordres ouverts</h2><strong id="orders">—</strong><small>Ordres effectivement ouverts chez Kraken</small></article>
+    </section>
+    <div class="desk-grid">
+      <section id="market" class="desk-card desk-market">
+        <header class="desk-card-head">
+          <div><h2 id="market-title">Marchés suivis</h2><p id="market-price" class="desk-price">—</p></div>
+          <div class="desk-period" role="group" aria-label="Intervalle des bougies">
+            <button type="button" data-interval="60" aria-pressed="false">1 h</button>
+            <button type="button" data-interval="240" aria-pressed="true">4 h</button>
+            <button type="button" data-interval="1440" aria-pressed="false">1 j</button>
+          </div>
+        </header>
+        <div id="market-chips" class="desk-chips" aria-label="Paires suivies"></div>
+        <div class="desk-chart-block">
+          <canvas id="candles" aria-label="Bougies Kraken et volumes" role="img"></canvas>
+          <div id="chart-tooltip" class="desk-tooltip" hidden></div>
+          <p id="chart-empty" class="desk-chart-empty" role="status">Chargement des bougies…</p>
+        </div>
+        <p id="market-caption" class="desk-muted">Bougies clôturées Kraken · EUR</p>
+      </section>
+      <section id="control" class="desk-card desk-control">
+        <header class="desk-card-head"><h2>Pilotage</h2><span id="engine-state" class="desk-state">Connexion</span></header>
+        <p id="engine-help">Lecture du compte et de l’état du moteur.</p>
+        <div class="desk-actions">
+          <button type="button" class="desk-btn" id="check">Vérifier Kraken</button>
+          <button type="button" class="desk-btn primary" id="start" disabled>Démarrer la surveillance</button>
+          <button type="button" class="desk-btn primary" id="resume" disabled>Autoriser les achats</button>
+          <button type="button" class="desk-btn stop" id="pause" disabled>Suspendre les achats</button>
+        </div>
+        <dl class="desk-facts">
+          <div><dt>Risque prévu / trade</dt><dd id="risk">—</dd></div>
+          <div><dt>Exposition maximale</dt><dd id="exposure">—</dd></div>
+          <div><dt>Plafond par ordre</dt><dd id="cap">—</dd></div>
+          <div><dt>Dernier contact Kraken</dt><dd id="verified">—</dd></div>
+        </dl>
+        <h3>Paires autorisées <span id="pair-count"></span></h3>
+        <p>Une position à la fois. La priorité des paires tourne à chaque clôture H4.</p>
+        <button type="button" class="desk-btn" id="diversify">Diversifier la sélection</button>
+        <form id="watchlist" class="desk-watch">
+          <label for="pair-search">Chercher une paire Kraken</label>
+          <div><input id="pair-search" list="available-pairs" placeholder="Ex. DOT/EUR" autocomplete="off" maxlength="24"><button type="submit" class="desk-btn">Ajouter</button></div>
+          <datalist id="available-pairs"></datalist>
+        </form>
+        <details class="desk-pair-details"><summary>Gérer les paires sélectionnées</summary><ul id="watchlist-items" class="desk-watch-items"></ul></details>
+      </section>
+      <section class="desk-card desk-portfolio">
+        <header class="desk-card-head"><h2>Position et capital</h2><span id="position-status" class="desk-state">—</span></header>
+        <p id="position-summary" class="desk-muted">Lecture du journal réel…</p>
+        <div class="desk-equity">
+          <canvas id="equity-chart" aria-label="Courbe d’équité réelle du bot" role="img"></canvas>
+          <p id="equity-empty" class="desk-chart-empty">La courbe se construit à partir des relevés réels du moteur.</p>
+        </div>
+      </section>
+      <section class="desk-card desk-decision">
+        <header class="desk-card-head"><h2>Pourquoi le bot attend</h2></header>
+        <p id="decision-summary">Le bot recherche une cassure ou un rebond H4. Avant l’achat, il revérifie le prix, le volume, le carnet et le risque.</p>
+        <dl class="desk-facts">
+          <div><dt>Volume minimum</dt><dd>20 000 € / 24 h</dd></div>
+          <div><dt>Spread maximum</dt><dd>0,60 %</dd></div>
+          <div><dt>Protection</dt><dd>Stop Kraken attaché</dd></div>
+        </dl>
+      </section>
+      <section id="activity" class="desk-card desk-activity">
+        <header class="desk-card-head"><h2>Journal du moteur</h2></header>
+        <div class="desk-table"><table><thead><tr><th>Heure</th><th>Paire</th><th>Événement</th><th>Détail</th></tr></thead><tbody id="journal"></tbody></table></div>
+        <p id="journal-empty" class="desk-muted">Le journal affiche les signaux, les refus et les ordres du moteur réel.</p>
+      </section>
+    </div>
+  </main>
+  <dialog id="confirm">
+    <form id="confirm-form">
+      <h2 id="confirm-title">Autorisation du réel</h2>
+      <p id="confirm-detail"></p>
+      <label for="confirm-password">Mot de passe du dashboard</label>
+      <input id="confirm-password" type="password" required autocomplete="current-password">
+      <label for="confirm-phrase">Saisissez KRAKEN REEL</label>
+      <input id="confirm-phrase" required pattern="KRAKEN REEL" autocomplete="off">
+      <div class="desk-header-actions"><button type="button" class="desk-btn" id="cancel">Annuler</button><button type="submit" class="desk-btn primary">Confirmer</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

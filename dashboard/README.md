@@ -1,17 +1,40 @@
 # Dashboard v3 — supervision et pilotage
 
-## Vue PAPER locale sur refactor
+## Dashboard Kraken réel sur refactor
 
-Cette instance affiche le journal du nouveau moteur Kraken. Depuis
-`dashboard`, lancer `node server.js --poc`. Elle écoute sur `127.0.0.1:8081`
-par défaut et présente l'équité, les positions, le dernier scan et les trades.
-Elle lit le journal avec `python -m app.poc report` depuis `backend`. La
-variable `DASHBOARD_POC_PYTHON` permet d'indiquer un autre interpréteur local.
+Depuis `dashboard`, lancer `node server.js --kraken`. L’adresse par défaut est
+`http://127.0.0.1:8081`. Le serveur lit le hash du mot de passe dans
+`dashboard/.env.poc`, variable `DASHBOARD_POC_PASSWORD_HASH`. Le hash peut être
+créé avec `backend/scripts/hash_password.py`. Le dashboard s’exécute sur la
+boucle locale et la session est authentifiée par mot de passe.
 
-L'accès se fait par mot de passe seul. Créer le hash à l'aide de
-`backend/scripts/hash_password.py`, puis le placer dans
-`DASHBOARD_POC_PASSWORD_HASH` dans le fichier privé `dashboard/.env.poc`.
-Cette session donne accès à la lecture du journal PAPER sur la boucle locale.
+Le compte et les graphiques proviennent de Kraken, le journal d’un PostgreSQL
+dédié. Configurer `DATABASE_URL` vers ce PostgreSQL dans
+`data/kraken-live.env` et y appliquer les migrations de `backend/db/migrations`.
+Le moteur lit la clé Kraken dans `.env.local`. Le mode réel exige les droits
+de consultation et de gestion des ordres et refuse les clés autorisant les
+retraits. `python -m app.kraken_desk check` depuis `backend` contrôle les
+droits et rapproche le compte avec le journal.
+
+Sélectionner jusqu’à 24 paires spot EUR dans **Pilotage**. **Diversifier la sélection**
+répartit les candidats entre trois bandes de volume après contrôle du spread
+et des minimums Kraken. Le premier candidat change à chaque clôture H4. La sélection
+s’applique aux nouvelles entrées. Une position déjà ouverte continue d’être
+gérée. **Démarrer la surveillance** lance le moteur réel avec les achats
+suspendus. **Autoriser les achats** exige le mot de passe et la confirmation
+`KRAKEN REEL`. **Suspendre les achats** coupe les nouvelles entrées tout en
+laissant le moteur surveiller les positions. Le pare-feu, la réconciliation,
+le journal transactionnel et le stop distant restent dans le moteur Kraken.
+
+Le moteur utilise cassure ou rebond sur H4, volume minimal de 20 000 € par
+24 heures, spread au plus à 0,60 %, une position, risque prévu de 3 %,
+exposition maximale de 80 % et plafond de 9,37 € par achat. Les minimums Kraken
+et le contrôle du carnet peuvent refuser certaines entrées.
+
+Les courbes d’une heure, quatre heures ou un jour utilisent les bougies
+clôturées de Kraken. Les repères A et V désignent les achats et ventes
+enregistrés. La courbe d’équité se construit avec les relevés du moteur.
+[Documentation des bougies Kraken](https://docs.kraken.com/api-reference/market-data/get-ohlc-data)
 
 
 État au 16 novembre 2026. Le plan de déploiement et de passage au réel est
@@ -262,7 +285,7 @@ cd dashboard && node server.js     # http://127.0.0.1:8081
 Tests :
 
 ```bash
-cd dashboard && npm test               # 37 tests Node
+cd dashboard && npm test               # 38 tests Node
 cd backend && .venv/bin/python -m pytest  # 981 collectés, dont 65 PostgreSQL opt-in
 python scripts/check_dashboard_browser.py /tmp/tn-dashboard-v3
 bash scripts/check.sh                   # vérification globale

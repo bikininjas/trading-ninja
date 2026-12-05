@@ -27,6 +27,14 @@ ni absence totale de panne.
 
 ## Ordre et responsabilités
 
+✅ **Dashboard Kraken réel** *(vérifié le 5 décembre 2026)*
+Compte réel, courbes Kraken, sélection de 24 paires et surveillance LIVE
+en service. Achats suspendus et zéro ordre au dernier relevé.
+
+🟨 **Observation des exécutions réelles** *(ouverte le 5 décembre 2026)*
+Le dashboard permet d’autoriser les achats après confirmation explicite.
+Les fills, le rendement et les frais réels du moteur restent à mesurer.
+
 ✅ **Moteur PAPER Kraken sur refactor** *(vérifié le 5 décembre 2026)*
 Lecture authentifiée du solde EUR, découverte des marchés spot, premier cycle
 prospectif et rejeu 90 jours avec coûts. Suite Python complète sur PostgreSQL 17
@@ -34,8 +42,8 @@ jetable et golden historique identique.
 
 🟨 **Observation prospective du PoC Kraken** *(commencée le 5 décembre 2026)*
 Suivre le rendement net, les refus et les frais sur plusieurs semaines.
-Le rejeu initial a clôturé quatre trades, pour −2,06 % net. Le moteur PAPER
-tourne localement avec un capital fictif de 9,37 EUR.
+Le rejeu initial a clôturé quatre trades, pour −2,06 % net. Le suivi PAPER
+local a été arrêté à la demande de Seb le 5 décembre.
 
 
 ✅ **Reprise PAPER après migration 0018** *(17 novembre 2026)* :

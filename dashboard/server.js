@@ -20,7 +20,8 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { createPoc, isLocalRequest } from './poc.js';
+import { createLocalAuth, isLocalRequest } from './local-auth.js';
+import { createKrakenDesk, DeskError } from './kraken.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(HERE, 'public');
@@ -48,7 +49,8 @@ const PAGES = {
 
 const ASSETS = {
   '/app.js': ['app.js', 'text/javascript; charset=utf-8'],
-  '/poc.js': ['poc.js', 'text/javascript; charset=utf-8'],
+  '/desk.js': ['desk.js', 'text/javascript; charset=utf-8'],
+  '/desk.css': ['desk.css', 'text/css; charset=utf-8'],
   '/style.css': ['style.css', 'text/css; charset=utf-8'],
   '/favicon.svg': ['favicon.svg', 'image/svg+xml'],
   '/insights.js': ['insights.js', 'text/javascript; charset=utf-8'],
@@ -166,7 +168,7 @@ export function resolveHost(env = process.env, poc = false) {
   const host = env.DASHBOARD_HOST ?? '127.0.0.1';
   if (poc) {
     if (!['127.0.0.1', 'localhost'].includes(host)) {
-      throw new Error('Le dashboard PAPER local exige DASHBOARD_HOST=127.0.0.1.');
+      throw new Error('Le dashboard Kraken local exige DASHBOARD_HOST=127.0.0.1.');
     }
     return '127.0.0.1';
   }
@@ -188,13 +190,13 @@ export function createDashboardServer(options = {}) {
   const pollMs = options.pollMs ?? Number(process.env.DASHBOARD_POLL_MS ?? 2000);
   const cookieSecure = options.cookieSecure ?? process.env.DASHBOARD_COOKIE_SECURE === 'true';
   const fetchImpl = options.fetchImpl ?? fetch;
-  const poc = options.poc ? createPoc({
-    passwordHash: process.env.DASHBOARD_POC_PASSWORD_HASH,
+  const desk = options.desk ? createKrakenDesk({
     backendDir: path.resolve(HERE, '../backend'),
     python: process.env.DASHBOARD_POC_PYTHON,
-    ...options.poc,
+    ...options.desk,
   }) : null;
-  const cookieName = poc ? 'tn_poc_session' : COOKIE_NAME;
+  const localAuth = desk ? createLocalAuth(options.desk.passwordHash ?? process.env.DASHBOARD_POC_PASSWORD_HASH) : null;
+  const cookieName = desk ? 'tn_kraken_session' : COOKIE_NAME;
 
   /** sid -> { token, expiresAt } */
   const sessions = new Map();
@@ -247,12 +249,12 @@ export function createDashboardServer(options = {}) {
   async function sendPage(res, filename) {
     let data = await readFile(path.join(PUBLIC_DIR, filename), 'utf8');
     if (filename === 'login.html') {
-      data = data.replace('{{TOTP_FIELD}}', poc ? '' : TOTP_FIELD)
-        .replace('{{LOGIN_ERROR}}', poc
+      data = data.replace('{{TOTP_FIELD}}', desk ? '' : TOTP_FIELD)
+        .replace('{{LOGIN_ERROR}}', desk
           ? 'Vérifiez votre mot de passe ou réessayez dans quelques minutes.'
           : 'Identifiants refusés. Vérifiez le mot de passe et le code courant.')
-        .replace('{{LOGIN_PROTECTION}}', poc ? 'Accès local par mot de passe' : 'Authentification à deux facteurs')
-        .replace('{{LOGIN_DURATION}}', poc ? '12 heures' : '7 jours');
+        .replace('{{LOGIN_PROTECTION}}', desk ? 'Accès local par mot de passe' : 'Authentification à deux facteurs')
+        .replace('{{LOGIN_DURATION}}', desk ? '12 heures' : '7 jours');
     }
     res.writeHead(200, securityHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
     res.end(data);
@@ -270,7 +272,7 @@ export function createDashboardServer(options = {}) {
   }
 
   async function handle(req, res) {
-    if (poc && !isLocalRequest(req)) return sendJson(res, 403, { error: 'accès local uniquement' });
+    if (desk && !isLocalRequest(req)) return sendJson(res, 403, { error: 'accès local uniquement' });
     const url = new URL(req.url ?? '/', `http://${req.headers.host ?? 'localhost'}`);
     const pathname = url.pathname;
     const method = req.method ?? 'GET';
@@ -282,7 +284,7 @@ export function createDashboardServer(options = {}) {
         return sendPage(res, PAGES[pathname]);
       }
       if (!session) return redirect(res, '/login');
-      return sendPage(res, poc ? 'poc.html' : PAGES[pathname]);
+      return sendPage(res, desk ? 'desk.html' : PAGES[pathname]);
     }
 
     if (method === 'GET' && Object.hasOwn(ASSETS, pathname)) {
@@ -291,19 +293,19 @@ export function createDashboardServer(options = {}) {
     }
 
     if (method === 'POST' && pathname === '/login') {
-      if (poc && !localFormOrigin(req)) {
+      if (desk && !localFormOrigin(req)) {
         return sendJson(res, 403, { error: 'origine refusée' });
       }
       const form = new URLSearchParams(await readBody(req));
       const password = form.get('password') ?? '';
       const totp = (form.get('totp') ?? '').replace(/\s+/g, '');
-      if (!password || (!poc && !/^\d{6}$/.test(totp))) {
+      if (!password || (!desk && !/^\d{6}$/.test(totp))) {
         return redirect(res, '/login?error=1');
       }
-      const result = poc
-        ? await poc.login(password)
+      const result = desk
+        ? await localAuth.login(password)
         : await callApi('/api/auth/login', { method: 'POST', body: { password, totp } });
-      if (result.status !== 200 || (!poc && !result.data?.token)) {
+      if (result.status !== 200 || (!desk && !result.data?.token)) {
         return redirect(res, '/login?error=1');
       }
       const sid = randomUUID();
@@ -324,7 +326,7 @@ export function createDashboardServer(options = {}) {
     }
 
     if (method === 'POST' && pathname === '/logout') {
-      if (!(poc ? localFormOrigin(req) : sameOrigin(req))) {
+      if (!(desk ? localFormOrigin(req) : sameOrigin(req))) {
         return sendJson(res, 403, { error: 'origine refusée' });
       }
       const session = getSession(req);
@@ -332,16 +334,47 @@ export function createDashboardServer(options = {}) {
       return redirect(res, '/login', { 'Set-Cookie': clearCookie(cookieSecure, cookieName) });
     }
 
-    if (poc) {
-      if (method !== 'GET' || pathname !== '/api/poc/report') {
-        return sendJson(res, 404, { error: 'introuvable' });
-      }
+    if (desk) {
+      if (!pathname.startsWith('/api/kraken/')) return sendJson(res, 404, { error: 'introuvable' });
       if (!requireSession(req, res)) return;
-      try {
-        return sendJson(res, 200, await poc.report());
-      } catch {
-        return sendJson(res, 503, { error: 'journal PAPER indisponible' });
+      if (method === 'POST' && !localFormOrigin(req)) {
+        return sendJson(res, 403, { error: 'origine refusée' });
       }
+      try {
+        if (method === 'GET') {
+          if (pathname === '/api/kraken/status') return sendJson(res, 200, await desk.status());
+          if (pathname === '/api/kraken/markets') return sendJson(res, 200, await desk.markets());
+          if (pathname === '/api/kraken/candles') {
+            return sendJson(res, 200, await desk.candles(
+              url.searchParams.get('symbol') ?? '', Number(url.searchParams.get('interval')),
+            ));
+          }
+        }
+        if (method === 'POST' && pathname === '/api/kraken/diversify') {
+          return sendJson(res, 200, await desk.diversify());
+        }
+        if (method === 'POST' && pathname === '/api/kraken/watchlist') {
+          return sendJson(res, 200, await desk.saveWatchlist((await readJson(req)).symbols));
+        }
+        if (method === 'POST' && pathname === '/api/kraken/action') {
+          const { action, password, confirmation } = await readJson(req);
+          if (!['start', 'resume', 'pause', 'check'].includes(action)) {
+            return sendJson(res, 400, { error: 'Commande inconnue' });
+          }
+          if (action === 'start' || action === 'resume') {
+            if (confirmation !== 'KRAKEN REEL' || typeof password !== 'string'
+                || (await localAuth.login(password)).status !== 200) {
+              return sendJson(res, 403, { error: 'Mot de passe ou confirmation du réel incorrect' });
+            }
+          }
+          return sendJson(res, 200, await desk.action(action));
+        }
+      } catch (error) {
+        return sendJson(res, error instanceof DeskError ? error.status : 503, {
+          error: error instanceof DeskError ? error.message : 'Service Kraken indisponible.',
+        });
+      }
+      return sendJson(res, 404, { error: 'introuvable' });
     }
 
     if (method === 'GET' && pathname === '/api/status') {
@@ -518,9 +551,9 @@ export function createDashboardServer(options = {}) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const poc = process.argv.includes('--poc');
+  const real = process.argv.includes('--kraken');
   try {
-    process.loadEnvFile(path.join(HERE, poc ? '.env.poc' : '.env'));
+    process.loadEnvFile(path.join(HERE, real ? '.env.poc' : '.env'));
   } catch {
     // Les variables d'environnement suffisent si le fichier local est absent.
   }
@@ -528,8 +561,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let host;
   let dashboard;
   try {
-    host = resolveHost(process.env, poc);
-    dashboard = createDashboardServer(poc ? { poc: {} } : {});
+    host = resolveHost(process.env, real);
+    dashboard = createDashboardServer(real ? { desk: {} } : {});
   } catch (error) {
     console.error(error.message);
     process.exit(1);
@@ -539,7 +572,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const { server, config } = dashboard;
   server.listen(port, host, () => {
     console.log(`Dashboard Trading Ninja : http://${host}:${port}`);
-    console.log(poc ? 'Journal SQLite PAPER' : `API : ${config.apiBaseUrl}`);
+    console.log(real ? 'Compte Kraken spot et journal LIVE' : `API : ${config.apiBaseUrl}`);
     if (!LOOPBACK_HOSTS.has(host)) {
       console.warn(
         '\nATTENTION : dashboard exposé au réseau sans TLS.\n'

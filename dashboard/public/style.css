@@ -796,12 +796,3 @@ th { font-size: 12px; }
 .journey-group { margin: 12px 0; }
 .journey-list { margin: 8px 0 0 6px; padding-left: 22px; border-left: 2px solid #648f78; list-style: decimal; }
 .journey-list li { padding: 2px 0 12px 6px; }
-
-.poc-page #main { width: min(100% - 2rem, 1100px); margin-inline: auto; padding: 1.5rem 0 3rem; }
-.poc-page .topbar { justify-content: space-between; }
-.poc-page .page-heading { align-items: center; }
-.poc-page .panel { padding: 1rem; margin-bottom: 1rem; }
-.poc-page .panel h2 { font-size: 1rem; margin: 0 0 .5rem; }
-.poc-page .panel p { margin: 0; }
-.poc-metrics { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 1rem; }
-.poc-metrics strong { font-size: 1.5rem; font-variant-numeric: tabular-nums; }

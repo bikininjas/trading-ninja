@@ -14,6 +14,10 @@ dimensionne ou la refuse ; l'exécution passe par un exchange via CCXT — aujou
 **simulée en papier**. Le LLM peut déclencher, mais il ne dimensionne rien : taille,
 prix et stop sont toujours calculés par le code.
 
+Sur `refactor`, le [dashboard Kraken réel](dashboard/README.md#dashboard-kraken-réel-sur-refactor)
+utilise un PostgreSQL local dédié et le chemin d’exécution LIVE existant. Au 5 décembre,
+le moteur surveille avec les achats suspendus et une sélection diversifiée.
+
 ## 2. État de reprise — 16 novembre 2026
 
 - 17 novembre 2026 : après application de 0018 et un arrêt du moteur, Seb a
@@ -67,8 +71,8 @@ prix et stop sont toujours calculés par le code.
   Les quinze premières avaient leurs droits vérifiés le 11 novembre. Preuve :
   `docs/audits/2026-11-11/learning-migration-verification.json` ; journal et limites
   de sauvegarde : `docs/JOURNAL.md`.
-- 1089 tests Python sont collectés, dont 83 contrats PostgreSQL locaux opt-in ;
-  37 tests Node et un contrôle navigateur complètent les preuves.
+- 1094 tests Python sont collectés, dont 83 contrats PostgreSQL locaux opt-in ;
+  38 tests Node et un contrôle navigateur complètent les preuves.
 - Le statut reste **NO-GO** pour le réel. Les corrections intégrées et leurs
   preuves sont dans `docs/JOURNAL.md` ; le plan de passage est
   `docs/ROADMAP.md` (R0–R7). L’audit historique de 39db447 reste référencé dans

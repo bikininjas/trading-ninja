@@ -101,12 +101,13 @@ class Orchestrator:
     def __init__(self, settings: Settings, repo: PostgresRepository, exchange: Any,
                  signal_client: SignalClient, broker: Any,
                  *, now: Any = None, settings_loader: Any = None, insights: bool | None = None,
-                 id_factory=None, perf_clock=None):
+                 id_factory=None, perf_clock=None, candidate_symbols=None):
         fee = getattr(broker, "execution_fee_pct", settings.risk.execution_fee_pct)
         self._settings = replace(settings, risk=replace(settings.risk, execution_fee_pct=fee))
         self._repo = repo
         self._exchange = exchange
         self._llm = signal_client
+        self._candidate_symbols = candidate_symbols
         self._broker = broker
         self._now = now or (lambda: datetime.now(timezone.utc))
         self._mode = settings.execution_mode
@@ -1252,6 +1253,10 @@ class Orchestrator:
 
     # -- pas de position -------------------------------------------------
 
+    async def _entry_price(self, symbol):
+        quote = getattr(self._llm, "entry_quote", None)
+        return await quote(symbol) if quote else last_price(self._exchange, symbol)
+
     async def _evaluate_cycle(self, machine: StateMachine, account: AccountSnapshot,
                               report: CycleReport) -> None:
         if not await self._entry_enabled():
@@ -1268,7 +1273,8 @@ class Orchestrator:
             return
 
         candidates=[]
-        for symbol in self._settings.exchange.allowed_symbols:
+        symbols = self._candidate_symbols() if self._candidate_symbols else self._settings.exchange.allowed_symbols
+        for symbol in symbols:
             if symbol in account_state.open_position_symbols:
                 continue
             try:
@@ -1374,7 +1380,12 @@ class Orchestrator:
 
             # Prix rafraîchi après l'inférence : la décision porte sur le prix
             # d'exécution, pas sur celui d'il y a quatre secondes.
-            price = last_price(self._exchange, symbol)
+            try:
+                price = await self._entry_price(symbol)
+            except (FeedError, ccxt.NetworkError, OSError, ValueError) as exc:
+                await self._event("DATA_UNAVAILABLE", symbol=symbol, terminal=True, body={"reason": str(exc)})
+                report.actions.append(f"{symbol} : entrée indisponible ({exc})")
+                continue
             evaluated_at = self._now()
             fresh = replace(state.snapshot, price=price, tick_at=evaluated_at, now=evaluated_at)
             intent = TradeIntent(
@@ -1482,7 +1493,7 @@ class Orchestrator:
             state = await self._attach_intel(state)
             # Les lectures du portefeuille peuvent durer : rafraîchir le candidat
             # en dernier, à l'heure réelle d'évaluation.
-            price = last_price(self._exchange, state.symbol)
+            price = await self._entry_price(state.symbol)
             evaluated_at = self._now()
             fresh = replace(state.snapshot, price=price, tick_at=evaluated_at, now=evaluated_at)
         except (FeedError, ccxt.NetworkError, OSError, ValueError) as exc:
@@ -1528,6 +1539,12 @@ class Orchestrator:
             if current == EXECUTING:
                 await self._rest(machine, "achat suspendu pendant la revalidation")
             await self._event("ENTRY_DISABLED", symbol=state.symbol, terminal=True)
+            return
+        entry_check = getattr(self._llm, "entry_allowed", None)
+        if entry_check is not None and not await entry_check(state, decision, fresh):
+            await self._event("REVALIDATION_REJECTED", symbol=state.symbol, terminal=True,
+                              body={"code": "MARKET_EXECUTION_CHECK"})
+            await self._rest(machine, "carnet, sélection ou prix d’exécution non conforme")
             return
         await self._event(
             "SUBMITTED", symbol=state.symbol, body={"policy_id": policy["id"]}
